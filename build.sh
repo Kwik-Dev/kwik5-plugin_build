@@ -91,7 +91,7 @@ checkError
 
 find "$BUILD_DIR_LUA" -type f -name "*.lua" | while read luaFile; do
 
-  # Skip files in template directories
+  # Skip files in template directories because luac compile fails on lustache syntax
   if [[ "$luaFile" == *"/template/"* ]]; then
       echo "skipping template file: $luaFile"
       continue
@@ -113,17 +113,15 @@ cd - > /dev/null
 
 find ./build/plugins/2017.3032/lua/lua_51/plugin -name ".DS_Store" -delete
 find ./build/plugins/2017.3032/lua/lua_51/plugin -name ".gitignore" -delete
-tar -czvf plugin.data.tgz -C ./build/plugins/2017.3032/lua/lua_51/plugin .
-
-# Create data.tgz without template folder
-echo "[creating data.tgz]"
-tar --exclude='*/template/*' -czvf data.tgz -C ./build/plugins/2017.3032/lua/lua_51/plugin .
+echo "[creating kwik5-plugin.tgz]"
+#tar --exclude='*/template/*' -czvf data.tgz -C ./build/plugins/2017.3032/lua/lua_51/plugin .
+COPYFILE_DISABLE=true tar --exclude='*/template/*' -czvf kwik5-plugin.tgz -C ./build/plugins/2017.3032/lua/lua_51/plugin kwik.lua metadata.lua kwik
 
 echo ""
 echo "[complete]"
 echo "Plugin build succeeded."
 echo "Zip file located at: '$ZIP_FILE'"
-echo "tar file located at: plugin.data.tgz"
+echo "tar file located at: kwik5-plugin.tgz"
 
 
 echo ""
@@ -163,15 +161,15 @@ if [ -z "$UPLOAD_URL" ] || [ -z "$RELEASE_ID" ]; then
 fi
 
 echo "Found latest release ID: $RELEASE_ID"
-echo "Uploading plugin.data.tgz..."
+echo "Uploading kwik5-plugin.tgz..."
 
 # Upload the asset
 UPLOAD_RESPONSE=$(curl -s -X POST \
   -H "Authorization: token ${GITHUB_TOKEN}" \
   -H "Content-Type: application/gzip" \
   -H "Accept: application/vnd.github.v3+json" \
-  --data-binary @plugin.data.tgz \
-  "${UPLOAD_URL}?name=plugin.data.tgz")
+  --data-binary @kwik5-plugin.tgz \
+  "${UPLOAD_URL}?name=kwik5-plugin.tgz")
 
 # Check if upload was successful
 if [[ "$UPLOAD_RESPONSE" == *"browser_download_url"* ]]; then
