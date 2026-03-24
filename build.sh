@@ -7,12 +7,38 @@ LIBRARY_TYPE="plugin"
 
 # Verify arguments
 usage() {
-	echo "$0 [daily_build_number [dst_dir]]"
+	echo "$0 [--debug] [--no-upload] [daily_build_number [dst_dir [lua_vm]]]"
 	echo ""
 	echo "  daily_build_number: The daily build number, e.g. 2015.2560"
 	echo "  dst_dir: If not provided, will be '$path/build'"
+	echo "  lua_vm: Optional Lua VM suffix, e.g. 54"
+	echo "  --debug: Write shell trace output to '$path/debug.log'"
+	echo "  --no-upload: Skip uploading kwik5-plugin.tgz"
 	exit -1
 }
+
+DEBUG=false
+NO_UPLOAD=false
+POSITIONAL_ARGS=()
+
+for arg in "$@"; do
+	case "$arg" in
+		--debug)
+			DEBUG=true
+			;;
+		--no-upload)
+			NO_UPLOAD=true
+			;;
+		-h|--help)
+			usage
+			;;
+		*)
+			POSITIONAL_ARGS+=("$arg")
+			;;
+	esac
+done
+
+set -- "${POSITIONAL_ARGS[@]}"
 
 # Checks exit value for error
 checkError() {
@@ -27,6 +53,16 @@ pushd "$path" > /dev/null
 	dir=$(pwd)
 	path=$dir
 popd > /dev/null
+
+if $DEBUG; then
+	DEBUG_LOG="$path/debug.log"
+	: > "$DEBUG_LOG"
+	exec 3>>"$DEBUG_LOG"
+	BASH_XTRACEFD=3
+	PS4='+ ${BASH_SOURCE##*/}:${LINENO}: '
+	set -x
+	echo "Debug trace writing to $DEBUG_LOG"
+fi
 
 # Default target version.
 BUILD_TARGET="$1"
@@ -115,7 +151,12 @@ find ./build/plugins/2017.3032/lua/lua_51/plugin -name ".DS_Store" -delete
 find ./build/plugins/2017.3032/lua/lua_51/plugin -name ".gitignore" -delete
 echo "[creating kwik5-plugin.tgz]"
 #tar --exclude='*/template/*' -czvf data.tgz -C ./build/plugins/2017.3032/lua/lua_51/plugin .
-COPYFILE_DISABLE=true tar --exclude='*/template/*' -czvf kwik5-plugin.tgz -C ./build/plugins/2017.3032/lua/lua_51/plugin kwik.lua metadata.lua kwik
+TAR_SOURCE_DIR="./build/plugins/2017.3032/lua/lua_51/plugin"
+TAR_ITEMS=(kwik.lua metadata.lua kwik)
+if [ -d "$TAR_SOURCE_DIR/resources" ]; then
+	TAR_ITEMS+=(resources)
+fi
+COPYFILE_DISABLE=true tar --exclude='*/template/*' -czvf kwik5-plugin.tgz -C "$TAR_SOURCE_DIR" "${TAR_ITEMS[@]}"
 
 echo ""
 echo "[complete]"
@@ -126,6 +167,11 @@ echo "tar file located at: kwik5-plugin.tgz"
 
 echo ""
 echo "[uploading to GitHub release]"
+
+if $NO_UPLOAD; then
+	echo "Skipping upload because --no-upload was specified"
+	exit 0
+fi
 
 # Load environment variables from .env file
 if [ -f "$path/.env" ]; then
