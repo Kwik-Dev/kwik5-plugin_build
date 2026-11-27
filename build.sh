@@ -189,7 +189,7 @@ fi
 # Get the latest release ID from kwik5-project-template repository
 echo "Fetching latest release information..."
 RELEASE_INFO=$(curl -s -H "Authorization: token ${GITHUB_TOKEN}" \
-  "https://api.github.com/repos/kwiksher/kwik5-project-template/releases/latest")
+  "https://api.github.com/repos/Kwik-Dev/kwik5-project-template/releases/latest")
 
 # Check if we got a valid response
 if [[ $RELEASE_INFO == *"message"*"Not Found"* ]] || [[ -z "$RELEASE_INFO" ]]; then
@@ -221,7 +221,7 @@ UPLOAD_RESPONSE=$(curl -s -X POST \
 if [[ "$UPLOAD_RESPONSE" == *"browser_download_url"* ]]; then
   # DOWNLOAD_URL=$(echo "$UPLOAD_RESPONSE" | grep -o '"browser_download_url": "[^"]*' | cut -d'"' -f4)
   echo "Upload successful!"
-  echo "Download URL: https://github.com/kwiksher/kwik5-project-template/releases/latest"
+  echo "Download URL: https://github.com/Kwik-Dev/kwik5-project-template/releases/latest"
 else
   echo "Error uploading asset:"
   echo "$UPLOAD_RESPONSE"
