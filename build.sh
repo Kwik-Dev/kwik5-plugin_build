@@ -156,7 +156,15 @@ TAR_ITEMS=(kwik.lua metadata.lua kwik)
 if [ -d "$TAR_SOURCE_DIR/resources" ]; then
 	TAR_ITEMS+=(resources)
 fi
-COPYFILE_DISABLE=true tar --exclude='*/template/*' -czvf kwik5-plugin.tgz -C "$TAR_SOURCE_DIR" "${TAR_ITEMS[@]}"
+# version.txt travels with the tarball so `kwik install` can check what it just
+# downloaded against the CLI it is running (docs/ci-and-deploy.md §9.6.5). The
+# file is optional: a source tree without one still builds, it just cannot
+# declare `requires.cli`.
+if [ -f "$TAR_SOURCE_DIR/version.txt" ]; then
+	TAR_ITEMS+=(version.txt)
+fi
+#COPYFILE_DISABLE=true tar --exclude='*/template/*' -czvf kwik5-plugin.tgz -C "$TAR_SOURCE_DIR" "${TAR_ITEMS[@]}"
+COPYFILE_DISABLE=true tar  -czvf kwik5-plugin.tgz -C "$TAR_SOURCE_DIR" "${TAR_ITEMS[@]}"
 
 echo ""
 echo "[complete]"
